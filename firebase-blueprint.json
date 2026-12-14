@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Dynamic site-wide branding, logo, favicon, promo banner, hero, and footer configuration.",
+      "type": "object",
+      "properties": {
+        "siteTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "brandAccent": { "type": "string", "maxLength": 40 },
+        "logoUrl": { "type": "string", "maxLength": 2000 },
+        "faviconUrl": { "type": "string", "maxLength": 2000 },
+        "mastheadText": { "type": "string", "maxLength": 240 },
+        "promoBannerText": { "type": "string", "maxLength": 240 },
+        "promoBannerCta": { "type": "string", "maxLength": 60 },
+        "heroSearchPlaceholder": { "type": "string", "maxLength": 160 },
+        "primaryColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 7 },
+        "accentColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "maxLength": 7 },
+        "footerDescription": { "type": "string", "maxLength": 500 },
+        "footerAddress": { "type": "string", "maxLength": 240 },
+        "footerHelpline": { "type": "string", "maxLength": 120 },
+        "footerEmail": { "type": "string", "maxLength": 120 },
+        "footerCopyright": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["siteTitle", "brandName", "footerCopyright", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Wholesale B2B / SME product listing in the marketplace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "priceMinBDT": { "type": "number" },
+        "priceMaxBDT": { "type": "number" },
+        "originalPriceBDT": { "type": "number" },
+        "discountText": { "type": "string", "maxLength": 40 },
+        "moq": { "type": "number" },
+        "moqUnit": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "soldCount": { "type": "number" },
+        "verified": { "type": "boolean" },
+        "years": { "type": "number" },
+        "origin": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "visualType": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 2000 },
+        "highlightText": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "isHotPick": { "type": "boolean" },
+        "isDropshipping": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "priceMinBDT", "moq", "moqUnit", "verified", "years", "origin", "supplierName", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category and subcategories list.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "iconKey": { "type": "string", "maxLength": 40 },
+        "subcategories": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "iconKey", "subcategories", "updatedAt"]
+    },
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Public non-PII profile for registered portal buyers.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "createdAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-only PII record for registered portal buyers.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Buyer wholesale procurement order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "itemsCount": { "type": "number" },
+        "totalBDT": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "shipped", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemsCount", "totalBDT", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Publicly readable site configuration editable only by verified admins."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable wholesale product catalog editable only by verified admins."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Publicly readable category list editable only by verified admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Public non-PII user display metadata."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII isolated from public reads."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Admin authorization registry."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Authenticated user orders with strict ownership and status locking."
+    }
+  }
+}

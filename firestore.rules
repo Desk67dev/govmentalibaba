@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'xyzxyz012026@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Helpers
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll(['siteTitle', 'brandName', 'footerCopyright', 'updatedAt'])
+        && data.keys().hasOnly([
+          'siteTitle', 'brandName', 'brandAccent', 'logoUrl', 'faviconUrl',
+          'mastheadText', 'promoBannerText', 'promoBannerCta', 'heroSearchPlaceholder',
+          'primaryColor', 'accentColor', 'footerDescription', 'footerAddress',
+          'footerHelpline', 'footerEmail', 'footerCopyright', 'updatedAt', 'updatedBy'
+        ])
+        && data.siteTitle is string && data.siteTitle.size() >= 1 && data.siteTitle.size() <= 140
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60
+        && (!('brandAccent' in data) || (data.brandAccent is string && data.brandAccent.size() <= 40))
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 2000))
+        && (!('faviconUrl' in data) || (data.faviconUrl is string && data.faviconUrl.size() <= 2000))
+        && (!('mastheadText' in data) || (data.mastheadText is string && data.mastheadText.size() <= 240))
+        && (!('promoBannerText' in data) || (data.promoBannerText is string && data.promoBannerText.size() <= 240))
+        && (!('promoBannerCta' in data) || (data.promoBannerCta is string && data.promoBannerCta.size() <= 60))
+        && (!('heroSearchPlaceholder' in data) || (data.heroSearchPlaceholder is string && data.heroSearchPlaceholder.size() <= 160))
+        && (!('primaryColor' in data) || (data.primaryColor is string && data.primaryColor.size() == 7 && data.primaryColor.matches('^#[0-9A-Fa-f]{6}$')))
+        && (!('accentColor' in data) || (data.accentColor is string && data.accentColor.size() == 7 && data.accentColor.matches('^#[0-9A-Fa-f]{6}$')))
+        && (!('footerDescription' in data) || (data.footerDescription is string && data.footerDescription.size() <= 500))
+        && (!('footerAddress' in data) || (data.footerAddress is string && data.footerAddress.size() <= 240))
+        && (!('footerHelpline' in data) || (data.footerHelpline is string && data.footerHelpline.size() <= 120))
+        && (!('footerEmail' in data) || (data.footerEmail is string && data.footerEmail.size() <= 120))
+        && data.footerCopyright is string && data.footerCopyright.size() <= 240
+        && data.updatedAt == request.time
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 128));
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'priceMinBDT', 'moq', 'moqUnit',
+          'verified', 'years', 'origin', 'supplierName', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'category', 'badges', 'brandBadge', 'highlightText',
+          'highlightIcon', 'priceMinBDT', 'priceMaxBDT', 'originalPriceBDT',
+          'discountText', 'moq', 'moqUnit', 'soldCount', 'verified', 'years',
+          'origin', 'supplierName', 'visualType', 'imageUrl', 'isHotPick',
+          'isDropshipping', 'description', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 120
+        && (!('badges' in data) || (data.badges is list && data.badges.size() <= 5 && (data.badges.size() == 0 || data.badges[0] is string)))
+        && (!('brandBadge' in data) || (data.brandBadge is string && data.brandBadge.size() <= 40))
+        && (!('highlightText' in data) || (data.highlightText is string && data.highlightText.size() <= 100))
+        && (!('highlightIcon' in data) || data.highlightIcon in ['check', 'flame', 'delivery'])
+        && data.priceMinBDT is number && data.priceMinBDT >= 0
+        && (!('priceMaxBDT' in data) || (data.priceMaxBDT is number && data.priceMaxBDT >= 0))
+        && (!('originalPriceBDT' in data) || (data.originalPriceBDT is number && data.originalPriceBDT >= 0))
+        && (!('discountText' in data) || (data.discountText is string && data.discountText.size() <= 40))
+        && data.moq is number && data.moq >= 1
+        && data.moqUnit is string && data.moqUnit.size() >= 1 && data.moqUnit.size() <= 30
+        && (!('soldCount' in data) || (data.soldCount is number && data.soldCount >= 0))
+        && data.verified is bool
+        && data.years is number && data.years >= 0
+        && data.origin is string && data.origin.size() >= 1 && data.origin.size() <= 80
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 140
+        && (!('visualType' in data) || (data.visualType is string && data.visualType.size() <= 60))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 2000))
+        && (!('isHotPick' in data) || data.isHotPick is bool)
+        && (!('isDropshipping' in data) || data.isDropshipping is bool)
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1000))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'iconKey', 'subcategories', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'iconKey', 'subcategories', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40
+        && data.subcategories is list && data.subcategories.size() <= 20
+        && (data.subcategories.size() == 0 || data.subcategories[0] is string)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserPublic(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt'])
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 160
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['userId', 'itemsCount', 'totalBDT', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'itemsCount', 'totalBDT', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.itemsCount is number && data.itemsCount >= 1
+        && data.totalBDT is number && data.totalBDT >= 0
+        && data.status in ['pending', 'confirmed', 'shipped', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Connection validation document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Dynamic Site Config (Public read, Admin-only write)
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow create: if isValidId(configId) && isAdmin() && isValidSiteConfig(incoming());
+      allow update: if isValidId(configId) && isAdmin() && isValidSiteConfig(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteTitle', 'brandName', 'brandAccent', 'logoUrl', 'faviconUrl',
+          'mastheadText', 'promoBannerText', 'promoBannerCta', 'heroSearchPlaceholder',
+          'primaryColor', 'accentColor', 'footerDescription', 'footerAddress',
+          'footerHelpline', 'footerEmail', 'footerCopyright', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    // Wholesale Products Catalog (Public read, Admin-only write)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId) && isAdmin() && isValidProduct(incoming());
+      allow update: if isValidId(productId) && isAdmin() && isValidProduct(incoming())
+        && incoming().id == existing().id;
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Categories List (Public read, Admin-only write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming());
+      allow update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming())
+        && incoming().id == existing().id;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Users Public Display Profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserPublic(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isValidUserPublic(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Split Private PII Collection
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isValidUserPrivate(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(docId) && isValidUserPrivate(incoming(), userId)
+          && incoming().uid == existing().uid
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']))
+          );
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    // Admin Registry (Protected from self-assignment)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create, update, delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Orders (Strict ownership & terminal state locking)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId) && isVerifiedUser() && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(orderId) && isValidOrder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            isVerifiedUser()
+            && existing().userId == request.auth.uid
+            && existing().status != 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status == 'completed'
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+  }
+}

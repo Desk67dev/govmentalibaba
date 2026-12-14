@@ -1,0 +1,6 @@
+{
+  "name": "Alibaba.com Marketplace",
+  "description": "Global B2B sourcing marketplace for wholesale products, verified manufacturers, and bulk trade orders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
